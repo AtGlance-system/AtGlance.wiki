@@ -1,0 +1,1 @@
+AtGlance Management Console · [Repository](https://github.com/AtGlance-system/atGlance) · [Full install guide](https://github.com/AtGlance-system/atGlance/blob/main/INSTALLATION-UPDATE.md) · [Changelog](https://github.com/AtGlance-system/atGlance/blob/main/CHANGELOG.md)
