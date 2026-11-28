@@ -8,6 +8,14 @@
 - [After the install](After-the-Install)
 - [Connect servers](Connect-Servers)
 
+**atglance CLI**
+- [Overview and features](CLI-Overview)
+- [Install the CLI](CLI-Install)
+- [Workflows](CLI-Workflows)
+- [Commands](CLI-Commands)
+- [Agent and monitoring](CLI-Agent)
+- [CLI troubleshooting](CLI-Troubleshooting)
+
 **Operate**
 - [Upgrade](Upgrade)
 - [Rollback](Rollback)

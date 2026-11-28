@@ -22,6 +22,9 @@ Each Linux server runs the `atglance` CLI and reports to the console through the
 
 The server appears under **Systems** in the console.
 
+More: every step in [CLI workflows](CLI-Workflows), every command in [CLI commands](CLI-Commands), and live
+monitoring with the [CLI agent](CLI-Agent).
+
 | Problem | Check |
 |---|---|
 | `Connection refused` or a time-out | Port 8002 (and 8000 for logout) is closed between the server and the console host |

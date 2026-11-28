@@ -23,6 +23,18 @@ The same images are on Docker Hub as `atglance/ce-atglance-*`. Current release: 
 3. [After the install](After-the-Install): setup wizard, licence, app key.
 4. [Connect your servers](Connect-Servers) with the `atglance` CLI.
 
+## The atglance CLI
+
+`atglance` runs on each server: service health on its own, and with the console, registration, versioned
+config backups, safe restore, a daily check and sync, and (from 3.0) the agent for live monitoring.
+
+- [Overview and features](CLI-Overview): what it does and what the console gives it.
+- [Install the CLI](CLI-Install): `.deb`, `.rpm`, `.tar.gz`; upgrade from 1.x; remove.
+- [Workflows](CLI-Workflows): connect a server, back up and restore, schedule, scripts.
+- [Commands](CLI-Commands): every command and option, health states, exit codes.
+- [Agent and monitoring](CLI-Agent): Agent Monitoring on Linux, Windows Server and macOS.
+- [CLI troubleshooting](CLI-Troubleshooting): what `atglance check` says and how to fix it.
+
 ## Keep it running
 
 - [Upgrade](Upgrade) to a new release, and [roll back](Rollback) if a check fails.
