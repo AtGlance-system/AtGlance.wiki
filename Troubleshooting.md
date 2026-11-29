@@ -13,6 +13,7 @@
 | App log shows `Access denied for user 'atglance'` | The database volume was created with other passwords than those in `.env` (below) |
 | Worker or scheduler exits with `/app/storage/.env not found` | The app has not started yet, or they do not share the `app-storage` volume |
 | HTTP 500 on every page after a restore or key change | `APP_KEY` changed. Restore the saved `/app/storage/.env` |
+| HTTPS domain shows no styles, login does nothing (IP:8000 works) | The proxy does not send `X-Forwarded-Proto`, or the console is older than 3.0-beta-3: [below](#https-domain-no-styles-and-login-does-nothing) |
 | Scheduled backups run twice | More than one scheduler runs. Keep exactly one |
 | PowerShell: "running scripts is disabled" | `powershell -ExecutionPolicy Bypass -File .\atglance-installer.ps1` |
 
@@ -35,5 +36,138 @@ still shows `healthy`).
    docker compose up -d --force-recreate
    docker logs --tail 20 ce-atglance-app
    ```
+
+## HTTPS domain: no styles, and login does nothing
+
+http://<server-ip>:8000 looks fine, but https://<your-domain> shows plain text, no logo, and Log in does nothing (http://<your-domain> may work). A reverse proxy on the server (aaPanel, nginx, Apache) or a load balancer ends HTTPS and forwards the domain to port 8000. The browser console shows "Mixed Content" errors.
+
+**Cause:** the page links its styles, logo and login form with `http://`. On an HTTPS page the browser blocks them as mixed content, so the page has no styles and Log in does nothing. Two things must both be right:
+
+- The proxy must tell the console the visitor used HTTPS: the header `X-Forwarded-Proto`. aaPanel's reverse proxy and proxy project do not send it.
+- The console's built-in proxy (port 8000) must pass that header on. Consoles before 3.0-beta-3 replace it with `http`. Fixed in 3.0-beta-3.
+
+#### 1. Find which part is missing
+
+Run these from any computer:
+
+```bash
+curl -s https://<your-domain>/ | grep -o 'action="[^"]*/login"'
+curl -s -H 'X-Forwarded-Proto: https' https://<your-domain>/ | grep -o 'action="[^"]*/login"'
+```
+
+- First command shows `https://`: nothing is wrong. Reload the page with Ctrl+Shift+R.
+- Only the second shows `https://`: the proxy does not send the header. Do step 2.
+- Both show `http://`: the console drops the header. Do step 3, then step 2.
+
+#### 2. Send X-Forwarded-Proto from the proxy
+
+**nginx:** in the site's `location /` block, next to `proxy_pass http://127.0.0.1:8000;`:
+
+```nginx
+proxy_set_header Host $host;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+Then run `sudo nginx -t && sudo nginx -s reload`.
+
+**aaPanel (Website, Reverse proxy):** open the site, Reverse proxy, Config file, and add `proxy_set_header X-Forwarded-Proto $scheme;` after the other `proxy_set_header` lines. Save.
+
+**aaPanel proxy project (the Config file cannot be edited):** add the line over SSH:
+
+```bash
+F=$(sudo grep -rl "<your-domain>" /www/server/panel/vhost/nginx/ | xargs sudo grep -l "proxy_pass http://127.0.0.1:8000" | head -1); echo "$F"
+sudo cp "$F" "$F.bak"
+sudo grep -q "X-Forwarded-Proto" "$F" || sudo sed -i '/proxy_set_header REMOTE-HOST/a\      proxy_set_header X-Forwarded-Proto $scheme;' "$F"
+sudo nginx -t && sudo nginx -s reload
+```
+
+aaPanel can rewrite this file when you change the proxy settings in the panel; run the commands again then. A `proxy_set_header` in the site's extension folder does not help: nginx ignores it in a location that sets its own headers.
+
+**Apache:** in the HTTPS virtual host, next to `ProxyPass / http://127.0.0.1:8000/`:
+
+```apache
+ProxyPreserveHost On
+RequestHeader set X-Forwarded-Proto "https"
+```
+
+Every new site or domain in the panel needs this again.
+
+#### 3. Consoles before 3.0-beta-3: let the built-in proxy pass the header
+
+Update to 3.0-beta-3 or later. Until then, create `docker-compose.override.yml` next to `docker-compose.yml` in the install folder (`/opt/atglance` by default; `cd` there first):
+
+```yaml
+services:
+  app:
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
+configs:
+  caddyfile:
+    content: |
+      {
+      	admin off
+      	auto_https disable_redirects
+      	servers {
+      		trusted_proxies static private_ranges
+      	}
+      	storage file_system /app/storage/caddy
+      	on_demand_tls {
+      		ask http://127.0.0.1:8000/api/internal/domain/tls-allowed
+      	}
+      }
+      (atglance_limits) {
+      	@internal path /api/internal/*
+      	respond @internal 404
+      	request_body {
+      		max_size 12MB
+      	}
+      }
+      (atglance_upstream) {
+      	import atglance_limits
+      	reverse_proxy 127.0.0.1:8000 {
+      		header_up X-AtGlance-Proxy builtin
+      	}
+      }
+      :8080 {
+      	import atglance_limits
+      	reverse_proxy 127.0.0.1:8000 {
+      		header_up X-AtGlance-Proxy direct
+      	}
+      }
+      :80 {
+      	import atglance_upstream
+      }
+      :443 {
+      	tls {
+      		get_certificate http http://127.0.0.1:8000/api/internal/domain/certificate
+      		on_demand
+      		issuer acme
+      		issuer internal
+      	}
+      	import atglance_upstream
+      }
+```
+
+Then, in the install folder:
+
+```bash
+sudo docker compose config --quiet && echo OK
+sudo docker compose up -d app
+sudo docker exec ce-atglance-app grep -c trusted_proxies /etc/caddy/Caddyfile
+```
+
+`config` must print `OK` without `WARN` lines (a `WARN ... variable is not set` means you are not in the install folder: its `.env` is missing). The last command prints `1`. Docker Compose 2.23.1 or newer is needed.
+
+**Remove the override when you update to 3.0-beta-3 or later:** the updater keeps it, and it would replace the newer image's proxy settings. `sudo rm docker-compose.override.yml && sudo docker compose up -d app`.
+
+#### 4. Check again
+
+Run the first command of step 1. It must show `action="https://<your-domain>/login"`. Reload the page with Ctrl+Shift+R.
+
+Optional: in the console (log in on `http://<server-ip>:8000`), Site Settings, Plugins, turn on **Custom Domain & HTTPS**, enter your domain and choose **Handled by my platform**. Mails then link to the domain.
+
+Servers running the atglance CLI still connect on port 8002 of the same host. Keep that port open; the domain only fronts the web console.
 
 More: [INSTALLATION-UPDATE.md](https://github.com/AtGlance-system/atGlance/blob/main/INSTALLATION-UPDATE.md#troubleshooting).
