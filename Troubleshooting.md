@@ -4,6 +4,8 @@
 |---|---|
 | `docker compose pull` says `denied` or `unauthorized` on ghcr.io | The images must be public on the GitHub Container Registry. Or use Docker Hub: `ATGLANCE_REGISTRY=atglance` |
 | Installer or updater says Docker Compose is too old | 2.23 or newer is needed. The Linux installer upgrades the plugin; on Windows update Docker Desktop |
+| Updater stops after `✓ Disk: … MB free, database … MB`, the console is not updated | Run with `curl … | sudo bash` swallowed by `docker exec -i`: [below](#updater-stops-after-the-disk-check) |
+| Agent log: `expected handshake response status code 101 but got 502` | The agent gateway does not run, or the proxy drops WebSocket: [below](#agent-cannot-connect-101-but-got-502) |
 | Updater ends with "a check failed" (exit code 2) | Read the lines marked `✗`. The update is applied; follow `ROLLBACK.txt` in the printed backup folder ([Rollback](Rollback)) |
 | Updater says "No AtGlance install in /opt/atglance" | Pass the install directory: `--dir DIR` (Linux) or `-Dir DIR` (Windows) |
 | Installer says a port is in use | Another program uses 8000 or 8002. Stop it: the CLI expects these ports |
@@ -171,3 +173,68 @@ Optional: in the console (log in on `http://<server-ip>:8000`), Site Settings, P
 Servers running the atglance CLI still connect on port 8002 of the same host. Keep that port open; the domain only fronts the web console.
 
 More: [INSTALLATION-UPDATE.md](https://github.com/AtGlance-system/atGlance/blob/main/INSTALLATION-UPDATE.md#troubleshooting).
+
+## Updater stops after the disk check
+
+`curl -fsSL https://raw.githubusercontent.com/AtGlance-system/atGlance/main/scripts/atglance_update.sh | sudo bash`
+prints the checks up to `✓ Disk: … MB free, database … MB` and returns to the prompt: no backup, no update, no error.
+
+**Cause:** piped, the script is bash's standard input. The updater runs the database through `docker exec -i`, and
+Docker reads standard input, so it swallowed the rest of the script. The scripts now read the whole script before
+running it (fixed on `main`); older copies still stop.
+
+**Fix:** run a downloaded copy:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/AtGlance-system/atGlance/main/scripts/atglance_update.sh -o /tmp/atglance_update.sh
+sudo bash /tmp/atglance_update.sh --yes
+```
+
+## Agent cannot connect: 101 but got 502
+
+`sudo atglance agent logs` repeats:
+
+```
+"msg":"disconnected","error":"connect <console>/agent/v1/connect: failed to WebSocket dial: expected handshake response status code 101 but got 502"
+```
+
+The agent goes proxy (for example aaPanel nginx) → console port 8000 (built-in Caddy) → `agent-gateway:8090`. A
+502 means the agent gateway does not answer: the Agent Monitoring overlay is not deployed, or the Agent Monitoring
+plugin is off (turning it off stops its containers).
+
+1. On the console server, find where it breaks:
+
+   ```bash
+   docker ps --format '{{.Names}}\t{{.Status}}' | grep -E 'agent|tsdb'
+   curl -s -o /dev/null -w '%{http_code}\n' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+     -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGVzdA==' http://127.0.0.1:8000/agent/v1/connect
+   ```
+
+   `502`: the gateway is down (step 2). `401` or `400`: the gateway works; fix the proxy (step 3).
+2. Deploy Agent Monitoring. Update the console to 3.0.0 first ([above](#updater-stops-after-the-disk-check)), then:
+
+   ```bash
+   cd /opt/atglance
+   grep -q '^ATGLANCE_AGENT_GATEWAY_SECRET=' .env || echo "ATGLANCE_AGENT_GATEWAY_SECRET=$(openssl rand -hex 32)" | sudo tee -a .env
+   grep -q '^TSDB_PASSWORD=' .env || echo "TSDB_PASSWORD=$(openssl rand -hex 24)" | sudo tee -a .env
+   sudo docker compose -f docker-compose.yml -f docker-compose.agents.yml up -d
+   ```
+
+   Then turn it on in the console: **Admin Settings › Plugins › Agent Monitoring › Enable** (the licence must
+   include Agent Monitoring).
+3. Proxy: let WebSocket through. In `location /` of the site (aaPanel:
+   `/www/server/panel/vhost/nginx/<domain>.conf`):
+
+   ```nginx
+   proxy_http_version 1.1;
+   proxy_set_header Upgrade $http_upgrade;
+   proxy_set_header Connection "upgrade";
+   proxy_set_header Host $host;
+   proxy_set_header X-Forwarded-Proto $scheme;
+   proxy_read_timeout 3600s;
+   ```
+
+   Then `nginx -t && nginx -s reload`.
+4. `sudo atglance agent restart` and `sudo atglance agent status` (Connection: connected, Console: live). Log the CLI
+   in with `https://` (`sudo atglance login --server https://<domain>`, then `sudo atglance agent install`) so the
+   agent uses `wss://`.
