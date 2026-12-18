@@ -49,6 +49,13 @@ check failed: see [Rollback](Rollback).
 | `--keep N` | `-Keep N` | Backups to keep (default 5) |
 | `--keep-clone` | `-KeepClone` | Keep the git clone the updater ran from |
 
+## Upgrading to 3.0.0
+
+The updater also refreshes every overlay file in the install folder and keeps the overlays the console was
+started with. Agent Monitoring and Remote Tunnel are new overlays: add them afterwards as shown in
+[Optional features](Optional-Features). Then update the `atglance` CLI on your servers to 3.1.0
+([CLI install](CLI-Install)).
+
 ## Quick upgrade
 
 Running the installer again also upgrades: it keeps `.env`, passwords and data, but takes no backup and

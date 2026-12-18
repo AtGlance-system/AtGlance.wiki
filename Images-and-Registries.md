@@ -5,13 +5,14 @@
 | App, worker, scheduler, controller | `ghcr.io/atglance-system/atglance/ce-atglance-app:latest` | `atglance/ce-atglance-app:latest` |
 | API gateway (Kong) | `ghcr.io/atglance-system/atglance/ce-atglance-gateway:latest` | `atglance/ce-atglance-gateway:latest` |
 | MCP server | `ghcr.io/atglance-system/atglance/ce-atglance-mcp:latest` | `atglance/ce-atglance-mcp:latest` |
+| Agent gateway (Agent Monitoring, optional) | `ghcr.io/atglance-system/atglance/ce-atglance-agent-gateway:latest` | `atglance/ce-atglance-agent-gateway:latest` |
+| Tunnel service (Remote Tunnel, optional) | `ghcr.io/atglance-system/atglance/ce-atglance-tunnel:latest` | `atglance/ce-atglance-tunnel:latest` |
 
 Both registries hold the same images (same digests). Images are published for `linux/amd64`.
 
 ## Which registry is used
 
-- **New installs** use the GitHub Container Registry: it is the default in `docker-compose.yml` and in
-  `.env.example` (`ATGLANCE_REGISTRY=ghcr.io/atglance-system/atglance`).
+- **New installs** use Docker Hub: it is the default in `docker-compose.yml` (`ATGLANCE_REGISTRY=atglance`).
 - **Existing installs** keep the registry their containers came from: the updater reads it from the running
   containers.
 - Choose one explicitly with `--registry` (Linux) / `-Registry` (Windows), or `ATGLANCE_REGISTRY` in `.env`.

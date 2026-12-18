@@ -8,13 +8,17 @@ to it.
 This repository holds only what you need to **install** and **upgrade** the console: Docker Compose files,
 installer and updater scripts for Linux and Windows, and guides. The console runs from container images:
 
-| Image | Registry |
+| Image | What it runs |
 |---|---|
-| `ghcr.io/atglance-system/atglance/ce-atglance-app` | GitHub Container Registry, tag `latest` |
-| `ghcr.io/atglance-system/atglance/ce-atglance-gateway` | GitHub Container Registry, tag `latest` |
-| `ghcr.io/atglance-system/atglance/ce-atglance-mcp` | GitHub Container Registry, tag `latest` |
+| `atglance/ce-atglance-app` | Console, API, worker, scheduler, controller (and the optional services' app roles) |
+| `atglance/ce-atglance-gateway` | API gateway (Kong) |
+| `atglance/ce-atglance-mcp` | MCP server |
+| `atglance/ce-atglance-agent-gateway` | Agent gateway (Agent Monitoring, optional) |
+| `atglance/ce-atglance-tunnel` | Tunnel service (Remote Tunnel, optional) |
 
-The same images are on Docker Hub as `atglance/ce-atglance-*`. Current release: **2.4.0**.
+Images are on Docker Hub (the default) and as `ghcr.io/atglance-system/atglance/ce-atglance-*` on the GitHub
+Container Registry, tags `latest` and the release number. Current release: **3.0.0**, with the `atglance` CLI
+**3.1.0**. See [Images and registries](Images-and-Registries).
 
 ## Start here
 
