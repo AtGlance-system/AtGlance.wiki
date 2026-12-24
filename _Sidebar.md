@@ -28,3 +28,4 @@
 - [Configuration](Configuration)
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
+- [What's new in 4.0.0](Release-4.0.0)

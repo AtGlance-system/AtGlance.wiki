@@ -11,6 +11,9 @@
 | Access | root or sudo; outbound internet to ghcr.io and GitHub |
 | Docker | Not needed beforehand: the installer installs Docker and the Compose plugin (2.23 or newer) |
 
+> **From 4.0.0** the installer refuses a host with less than 2 GB of RAM (below 1800 MB reported) and an arm64
+> host; 3.0.0 only warned. See [What's new in 4.0.0](Release-4.0.0).
+
 ## Windows
 
 | | Minimum |

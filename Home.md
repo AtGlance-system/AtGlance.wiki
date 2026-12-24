@@ -20,6 +20,9 @@ Images are on Docker Hub (the default) and as `ghcr.io/atglance-system/atglance/
 Container Registry, tags `latest` and the release number. Current release: **3.0.0**, with the `atglance` CLI
 **3.1.0**. See [Images and registries](Images-and-Registries).
 
+**Next: 4.0.0** (pre-release, not released yet): Cloud Connect, Ops Tools, MCP Chat, Claude Code, Kubernetes
+and network isolation. See [What's new in 4.0.0](Release-4.0.0).
+
 ## Start here
 
 1. Check the [Requirements](Requirements).
@@ -47,6 +50,7 @@ config backups, safe restore, a daily check and sync, and (from 3.0) the agent f
 - [Images and registries](Images-and-Registries): GHCR or Docker Hub.
 - [Optional features](Optional-Features): your own domain with HTTPS, NFS Storage, Azure Storage, MCP server.
 - [Configuration](Configuration): every `.env` setting.
+- [What's new in 4.0.0](Release-4.0.0) (pre-release).
 - [Troubleshooting](Troubleshooting) and [FAQ](FAQ).
 
 ## Quick install

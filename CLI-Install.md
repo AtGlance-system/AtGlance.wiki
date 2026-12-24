@@ -31,6 +31,34 @@ sha256sum atglance_2.2.0_arm64.deb
 The package has no dependencies. To upgrade, install the new package the same way. For the agent (Agent
 Monitoring), install CLI **3.0 or later**: see [CLI agent](CLI-Agent) for Windows Server and macOS.
 
+## 4.0 installers (pre-release)
+
+The CLI **4.0.0** packages are a pre-release on the
+[`Version4.0.0-cli-packages`]({PKG}) branch. Each one can store the console URL during the install, so the first
+`atglance login` asks only for the API key. Use the API gateway address (port 8002 or your own domain), not the
+web console port 8000.
+
+```bash
+# Debian, Ubuntu, Raspberry Pi OS
+sudo ATGLANCE_CONSOLE_URL=https://console.example.com:8002 apt-get install -y ./atglance_4.0.0_amd64.deb
+
+# RHEL, Rocky, Alma, Fedora
+sudo ATGLANCE_CONSOLE_URL=https://console.example.com:8002 rpm -Uvh atglance-4.0.0-1.x86_64.rpm
+
+# Any other Linux, and macOS: install.sh in the .tar.gz
+tar -xzf atglance_4.0.0_linux_amd64.tar.gz
+sudo ./atglance_4.0.0_linux_amd64/install.sh --console-url https://console.example.com:8002
+```
+
+```powershell
+# Windows 10/11, Windows Server 2022+: one exe (amd64, arm64 or 386); add /quiet for Intune, GPO or scripts
+.\atglance-setup_4.0.0_windows_amd64.exe /quiet /console-url=https://console.example.com:8002
+```
+
+`install.sh` also takes `--agent` (install and start the agent), `--dry-run`, `--quiet` and
+`--uninstall [--purge]`. A wrong URL in `ATGLANCE_CONSOLE_URL` prints a warning; the package stays installed.
+After upgrading a host that runs the agent, run `sudo atglance agent install` once to get the sandboxed service.
+
 ## Move a 1.x host to v2
 
 1. Install the v2 package over 1.x, as above. The 1.x Python files are replaced.
